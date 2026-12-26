@@ -1,7 +1,7 @@
 """
 Python Database Connection Strings - Reference Guide
 Author: Jaspal | Contact: 9891156880 | jsxtech@gmail.com
-Last Updated: 2026-07-11
+Last Updated: 2026-12-27
 Version: 2.0
 
 IMPORTANT: This is a reference guide only - not meant to be executed as-is.
@@ -11,6 +11,7 @@ Note: Variable names (conn, client, db) are reused throughout.
 Use unique names in your actual code.
 """
 
+EXAMPLES = r"""
 # ============================================================================
 # RELATIONAL DATABASES (SQL)
 # ============================================================================
@@ -31,7 +32,7 @@ conn = mariadb.connect(host="localhost", user="user", password="password", datab
 # --- SQLite ---
 import sqlite3
 conn = sqlite3.connect("database.db")
-conn = sqlite3.connect(":memory:")  # In-memory database
+# conn = sqlite3.connect(":memory:")  # In-memory database
 
 # --- SQL Server ---
 import pyodbc
@@ -216,7 +217,8 @@ client = StoreClient('store_name', [('localhost', 6666)])
 # --- Datomic ---
 # Datomic uses a REST API (Peer Server) - no native Python driver
 import requests
-response = requests.post('http://localhost:8998/data/dbname/')
+response = requests.post('http://localhost:8998/data/dbname/', timeout=10)
+response.raise_for_status()
 
 # --- FaunaDB (DEPRECATED - use Fauna v10 below) ---
 # The faunadb package (v4) is deprecated. See "Fauna (v10)" in Specialized section.
@@ -306,12 +308,14 @@ graph = db.select_graph('social')
 
 # --- Cayley ---
 import requests
-response = requests.post('http://localhost:64210/api/v2/query', json={'query': 'g.V().All()'})
+response = requests.post('http://localhost:64210/api/v2/query', json={'query': 'g.V().All()'}, timeout=10)
+response.raise_for_status()
 
 # --- StarDog ---
 import requests
 from requests.auth import HTTPBasicAuth
-response = requests.post('http://localhost:5820/mydb/query', auth=HTTPBasicAuth('admin', 'admin'), data={'query': 'SELECT * WHERE {?s ?p ?o}'})
+response = requests.post('http://localhost:5820/mydb/query', auth=HTTPBasicAuth('admin', 'admin'), data={'query': 'SELECT * WHERE {?s ?p ?o}'}, timeout=10)
+response.raise_for_status()
 
 # --- AllegroGraph ---
 from franz.openrdf.sail.allegrographserver import AllegroGraphServer
@@ -319,7 +323,8 @@ server = AllegroGraphServer('localhost', port=10035, user='user', password='pass
 
 # --- Blazegraph ---
 import requests
-response = requests.post('http://localhost:9999/blazegraph/sparql', data={'query': 'SELECT * WHERE {?s ?p ?o}'})
+response = requests.post('http://localhost:9999/blazegraph/sparql', data={'query': 'SELECT * WHERE {?s ?p ?o}'}, timeout=10)
+response.raise_for_status()
 
 # --- Apache Jena Fuseki ---
 from SPARQLWrapper import SPARQLWrapper
@@ -365,23 +370,17 @@ import plyvel
 db = plyvel.DB('database/', create_if_missing=True)
 
 # --- RocksDB ---
-# Note: 'python-rocksdb' is largely unmaintained and hard to build on modern Python.
-# The maintained alternative is 'rocksdict': pip install rocksdict
-#   from rocksdict import Rdict
-#   db = Rdict('database.db')
-import rocksdb
-db = rocksdb.DB('database.db', rocksdb.Options(create_if_missing=True))
+from rocksdict import Rdict
+db = Rdict('rocksdb_data')
 
 # --- LMDB ---
 import lmdb
 env = lmdb.open('database', max_dbs=10)
 
 # --- BerkeleyDB ---
-# Note: 'bsddb3' is deprecated. For Python 3.6+ use the 'berkeleydb' package instead:
-#   pip install berkeleydb
-#   from berkeleydb import db as bdb
-import bsddb3
-db = bsddb3.hashopen('database.db', 'c')
+from berkeleydb import db as bdb
+db = bdb.DB()
+db.open('berkeley.db', None, bdb.DB_HASH, bdb.DB_CREATE)
 
 # --- UnQLite ---
 from unqlite import UnQLite
@@ -781,7 +780,8 @@ session = Session('localhost', 1984, 'admin', 'admin')
 # --- eXist-db ---
 import requests
 from requests.auth import HTTPBasicAuth
-response = requests.get('http://localhost:8080/exist/rest/db/', auth=HTTPBasicAuth('admin', 'admin'))
+response = requests.get('http://localhost:8080/exist/rest/db/', auth=HTTPBasicAuth('admin', 'admin'), timeout=10)
+response.raise_for_status()
 
 # --- Sedna ---
 import pysedna
@@ -789,7 +789,8 @@ conn = pysedna.connect('localhost', 'dbname', 'user', 'password')
 
 # --- Tamino ---
 import requests
-response = requests.get('http://localhost/tamino/dbname', auth=('user', 'password'))
+response = requests.get('http://localhost/tamino/dbname', auth=('user', 'password'), timeout=10)
+response.raise_for_status()
 
 
 # ============================================================================
@@ -873,7 +874,8 @@ context = polyglot.eval(language='js', string='({connect: function() {}})')
 
 # --- Ehcache ---
 import requests
-response = requests.get('http://localhost:8080/ehcache/rest/cache/key')
+response = requests.get('http://localhost:8080/ehcache/rest/cache/key', timeout=10)
+response.raise_for_status()
 
 # --- Infinispan ---
 from infinispan.hotrod import RemoteCacheManager
@@ -957,7 +959,9 @@ table = orc.read_table('data.orc')
 from avro.datafile import DataFileReader
 from avro.io import DatumReader
 with open('data.avro', 'rb') as f:
-    reader = DataFileReader(f, DatumReader())
+    with DataFileReader(f, DatumReader()) as reader:
+        for record in reader:
+            print(record)
 
 # --- Feather ---
 import pyarrow.feather as feather
@@ -974,11 +978,11 @@ conn = duckdb.connect('database.db')
 # --- Polars ---
 import polars as pl
 # read_database_uri (replaces deprecated read_database with URI string)
-df = pl.read_database_uri("SELECT * FROM table", "postgresql://user:password@localhost:5432/dbname")
+df = pl.read_database_uri("SELECT * FROM example_table", "postgresql://user:password@localhost:5432/dbname")
 # Or with a connection object:
 # import sqlalchemy
 # engine = sqlalchemy.create_engine("postgresql://user:password@localhost:5432/dbname")
-# df = pl.read_database("SELECT * FROM table", connection=engine)
+# df = pl.read_database("SELECT * FROM example_table", connection=engine)
 
 # --- Firebolt ---
 from firebolt.db import connect
@@ -986,11 +990,13 @@ conn = connect(database='dbname', username='user', password='password', engine_n
 
 # --- Hydrolix ---
 import requests
-response = requests.post('https://cluster.hydrolix.io/query', auth=('user', 'password'), json={'query': 'SELECT * FROM table'})
+response = requests.post('https://cluster.hydrolix.io/query', auth=('user', 'password'), json={'query': 'SELECT * FROM example_table'}, timeout=10)
+response.raise_for_status()
 
 # --- Tinybird ---
 import requests
-response = requests.get('https://api.tinybird.co/v0/pipes/pipe.json', headers={'Authorization': 'Bearer token'})
+response = requests.get('https://api.tinybird.co/v0/pipes/pipe.json', headers={'Authorization': 'Bearer token'}, timeout=10)
+response.raise_for_status()
 
 # --- MotherDuck ---
 import duckdb
@@ -1002,11 +1008,13 @@ client = libsql_client.create_client(url='libsql://database.turso.io', auth_toke
 
 # --- Xata ---
 import requests
-response = requests.get('https://workspace.xata.sh/db/database:branch/tables/table/query', headers={'Authorization': 'Bearer token'})
+response = requests.get('https://workspace.xata.sh/db/database:branch/tables/table/query', headers={'Authorization': 'Bearer token'}, timeout=10)
+response.raise_for_status()
 
 # --- Convex ---
 import requests
-response = requests.post('https://happy-animal-123.convex.cloud/api/query', json={'path': 'messages:list'})
+response = requests.post('https://happy-animal-123.convex.cloud/api/query', json={'path': 'messages:list'}, timeout=10)
+response.raise_for_status()
 
 # --- Fauna (v10) ---
 from fauna import fql
@@ -1060,15 +1068,18 @@ r = redis.Redis(host='10.0.0.3', port=6379)
 
 # --- Cloudflare D1 ---
 import requests
-response = requests.post('https://api.cloudflare.com/client/v4/accounts/account_id/d1/database/database_id/query', headers={'Authorization': 'Bearer token'}, json={'sql': 'SELECT * FROM table'})
+response = requests.post('https://api.cloudflare.com/client/v4/accounts/account_id/d1/database/database_id/query', headers={'Authorization': 'Bearer token'}, json={'sql': 'SELECT * FROM example_table'}, timeout=10)
+response.raise_for_status()
 
 # --- Cloudflare KV ---
 import requests
-response = requests.get('https://api.cloudflare.com/client/v4/accounts/account_id/storage/kv/namespaces/namespace_id/values/key', headers={'Authorization': 'Bearer token'})
+response = requests.get('https://api.cloudflare.com/client/v4/accounts/account_id/storage/kv/namespaces/namespace_id/values/key', headers={'Authorization': 'Bearer token'}, timeout=10)
+response.raise_for_status()
 
 # --- Cloudflare Durable Objects ---
 import requests
-response = requests.post('https://worker.account.workers.dev/', json={'method': 'get', 'key': 'value'})
+response = requests.post('https://worker.account.workers.dev/', json={'method': 'get', 'key': 'value'}, timeout=10)
+response.raise_for_status()
 
 # --- Vercel Postgres ---
 import psycopg2
@@ -1111,3 +1122,4 @@ engine = create_engine("mssql+pyodbc://user:password@localhost/dbname?driver=ODB
 
 # Oracle
 engine = create_engine("oracle+oracledb://user:password@localhost:1521/?service_name=service")
+"""

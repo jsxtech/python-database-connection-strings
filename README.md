@@ -1,6 +1,6 @@
 # Python Database Connection Strings
 
-A comprehensive reference guide for connecting to 220+ databases using Python.
+A comprehensive reference guide for over 200 Python examples for databases, services, and file formats.
 
 **Author:** Jaspal  
 **Contact:** 9891156880 | jsxtech@gmail.com
@@ -79,7 +79,7 @@ Connection strings for PostgreSQL, MySQL, SQLite, SQL Server, Oracle
 
 ## Usage
 
-The `db_connections.py` file is a **reference guide only** - not meant to be executed as-is. Copy the relevant connection code for your specific database.
+Open [db_connections.py](db_connections.py) and copy one example from the `EXAMPLES` string. Choose one connection method where alternatives are shown. Importing or running the file leaves all examples inactive.
 
 ## Important Notes
 
@@ -157,6 +157,8 @@ pip install databricks-sql-connector # Databricks
 
 ## Example Usage
 
+Set `DB_PASSWORD` in your environment before running this PostgreSQL example.
+
 ```python
 import psycopg2
 from contextlib import closing
@@ -166,7 +168,7 @@ import os
 DB_HOST = os.getenv('DB_HOST', 'localhost')
 DB_NAME = os.getenv('DB_NAME', 'mydb')
 DB_USER = os.getenv('DB_USER', 'user')
-DB_PASSWORD = os.getenv('DB_PASSWORD', 'password')
+DB_PASSWORD = os.environ['DB_PASSWORD']
 
 # Use context manager for proper connection handling
 try:
@@ -192,7 +194,7 @@ README.md           # This file
 
 ## Contributing
 
-Feel free to submit PRs for:
+We welcome GitLab merge requests for the following improvements.
 - Additional databases
 - Corrections or improvements
 - Better examples
